@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Communication Scorer AI - Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fadeIn {
+            animation: fadeIn 0.5s ease-out;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <div class="max-w-6xl mx-auto p-6">
+        <div class="bg-white rounded-2xl shadow-2xl overflow-hidden">
+            <!-- Header -->
+            <div class="bg-gradient-to-r from-indigo-600 to-purple-600 p-8 text-white">
+                <h1 class="text-4xl font-bold mb-2">Communication Scorer AI</h1>
+                <p class="text-indigo-100">Analyze spoken communication skills with AI-powered insights</p>
+            </div>
+
+            <div class="p-8">
+                <!-- Input Section -->
+                <div class="mb-8">
+                    <div class="flex justify-between items-center mb-4">
+                        <label class="text-lg font-semibold text-gray-700">Transcript Input</label>
+                        <button onclick="loadSample()" class="flex items-center gap-2 px-4 py-2 bg-indigo-100 text-indigo-700 rounded-lg hover:bg-indigo-200 transition">
+                            📄 Load Sample
+                        </button>
+                    </div>
+                    
+                    <textarea id="transcript" placeholder="Paste the transcript text here..." class="w-full h-48 p-4 border-2 border-gray-300 rounded-xl focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition resize-none"></textarea>
+
+                    <div class="flex gap-4 mt-4">
+                        <button onclick="scoreTranscript()" class="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-3 px-6 rounded-xl font-semibold hover:from-indigo-700 hover:to-purple-700 transition shadow-lg">
+                            🚀 Score Transcript
+                        </button>
+                    </div>
+
+                    <div id="error" class="hidden mt-4 flex items-center gap-2 text-red-600 bg-red-50 p-4 rounded-lg">
+                        ⚠️ <span id="error-message"></span>
+                    </div>
+                    <div id="loading" class="hidden mt-4 flex items-center gap-2 text-blue-600 bg-blue-50 p-4 rounded-lg">
+                        <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
+                        <span>Analyzing transcript...</span>
+                    </div>
+                </div>
+
+                <!-- Results Section -->
+                <div id="results" class="hidden space-y-6 animate-fadeIn">
+                    <!-- Overall Score -->
+                    <div class="bg-gradient-to-br from-indigo-50 to-purple-50 p-6 rounded-xl border-2 border-indigo-200">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h2 class="text-2xl font-bold text-gray-800 mb-1">Overall Score</h2>
+                                <p class="text-gray-600">Total: <span id="total-score">0</span>/100</p>
+                            </div>
+                            <div id="overall-score" class="text-5xl font-bold text-indigo-600">0</div>
+                        </div>
+                        <div class="mt-4 bg-gray-200 rounded-full h-4 overflow-hidden">
+                            <div id="progress-bar" class="bg-gradient-to-r from-indigo-600 to-purple-600 h-full transition-all duration-1000" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Metadata -->
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="bg-blue-50 p-4 rounded-lg">
+                            <p class="text-sm text-gray-600 mb-1">Word Count</p>
+                            <p id="word-count" class="text-2xl font-bold text-blue-600">0</p>
+                        </div>
+                        <div class="bg-green-50 p-4 rounded-lg">
+                            <p class="text-sm text-gray-600 mb-1">Sentences</p>
+                            <p id="sentence-count" class="text-2xl font-bold text-green-600">0</p>
+                        </div>
+                        <div class="bg-purple-50 p-4 rounded-lg">
+                            <p class="text-sm text-gray-600 mb-1">Avg Words/Sentence</p>
+                            <p id="avg-words" class="text-2xl font-bold text-purple-600">0</p>
+                        </div>
+                    </div>
+
+                    <!-- Criteria Breakdown -->
+                    <div>
+                        <h3 class="text-xl font-bold text-gray-800 mb-4">Detailed Criteria Breakdown</h3>
+                        <div id="criteria-list" class="space-y-4"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const sampleText = `Hello everyone, myself Muskan, studying in class 8th B section from Christ Public School. 
+I am 13 years old. I live with my family. There are 3 people in my family, me, my mother and my father.
+One special thing about my family is that they are very kind hearted to everyone and soft spoken. One thing I really enjoy is play, playing cricket and taking wickets.
+A fun fact about me is that I see in mirror and talk by myself. One thing people don't know about me is that I once stole a toy from one of my cousin.
+My favorite subject is science because it is very interesting. Through science I can explore the whole world and make the discoveries and improve the lives of others. 
+Thank you for listening.`;
+
+        function loadSample() {
+            document.getElementById('transcript').value = sampleText;
+            hideError();
+            hideResults();
+        }
+
+        function showError(message) {
+            document.getElementById('error').classList.remove('hidden');
+            document.getElementById('error-message').textContent = message;
+            document.getElementById('loading').classList.add('hidden');
+        }
+
+        function hideError() {
+            document.getElementById('error').classList.add('hidden');
+        }
+
+        function showLoading() {
+            document.getElementById('loading').classList.remove('hidden');
+            hideError();
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').classList.add('hidden');
+        }
+
+        function hideResults() {
+            document.getElementById('results').classList.add('hidden');
+        }
+
+        function showResults() {
+            document.getElementById('results').classList.remove('hidden');
+        }
+
+        // Simple scoring logic (client-side demo)
+        function scoreTranscript() {
+            const transcript = document.getElementById('transcript').value.trim();
+            
+            if (!transcript) {
+                showError('Please enter a transcript to analyze');
+                return;
+            }
+
+            showLoading();
+            hideResults();
+
+            // Simulate API delay
+            setTimeout(() => {
+                try {
+                    const results = analyzeTranscript(transcript);
+                    displayResults(results);
+                    hideLoading();
+                    showResults();
+                } catch (error) {
+                    showError('Analysis failed: ' + error.message);
+                    hideLoading();
+                }
+            }, 1000);
+        }
+
+        function analyzeTranscript(text) {
+            const textLower = text.toLowerCase();
+            const words = text.match(/\b\w+\b/g) || [];
+            const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 0);
+            
+            let criteria = [];
+            let totalScore = 0;
+
+            // 1. Salutation (5 points)
+            let salScore = 0, salFeedback = '';
+            if (textLower.includes('excited to introduce') || textLower.includes('feeling great')) {
+                salScore = 5;
+                salFeedback = 'Excellent enthusiastic greeting detected!';
+            } else if (textLower.includes('good morning') || textLower.includes('good afternoon') || textLower.includes('hello everyone')) {
+                salScore = 4;
+                salFeedback = 'Good formal greeting detected.';
+            } else if (textLower.includes('hello') || textLower.includes('hi')) {
+                salScore = 2;
+                salFeedback = 'Basic greeting present.';
+            } else {
+                salScore = 0;
+                salFeedback = 'No clear salutation found. Consider starting with a greeting.';
+            }
+            criteria.push({name: 'Salutation Level', score: salScore, max: 5, feedback: salFeedback});
+            totalScore += salScore;
+
+            // 2. Content & Structure (20 points)
+            let contentScore = 0;
+            const mustHave = {
+                name: /\b(name|myself|i am|i'm|call me)\b/i,
+                age: /\b(\d+\s*years?\s*old|age)\b/i,
+                school: /\b(school|class|grade|studying)\b/i,
+                family: /\b(family|parent|mother|father|sibling|brother|sister)\b/i,
+                hobbies: /\b(hobby|hobbies|enjoy|like|love|play|playing|interest)\b/i
+            };
+            const goodToHave = {
+                aboutFamily: /\b(family is|special thing|kind|caring)\b/i,
+                uniqueFact: /\b(fun fact|interesting|unique|special)\b/i
+            };
+            
+            let foundMust = [];
+            for (let [key, regex] of Object.entries(mustHave)) {
+                if (regex.test(text)) {
+                    contentScore += 4;
+                    foundMust.push(key);
+                }
+            }
+            
+            let foundGood = [];
+            for (let [key, regex] of Object.entries(goodToHave)) {
+                if (regex.test(text)) {
+                    contentScore += 2;
+                    foundGood.push(key);
+                }
+            }
+            
+            const contentFeedback = `Found ${foundMust.length}/5 essential elements (${foundMust.join(', ')}). ${foundGood.length > 0 ? 'Additional: ' + foundGood.join(', ') : 'Consider adding unique facts or goals.'}`;
+            criteria.push({name: 'Content & Structure', score: Math.min(contentScore, 20), max: 20, feedback: contentFeedback});
+            totalScore += Math.min(contentScore, 20);
+
+            // 3. Flow (10 points)
+            let flowScore = 0;
+            const hasOpening = /\b(hello|hi|good morning|greetings)\b/i.test(sentences[0] || '');
+            const hasClosing = /\b(thank|thanks|pleasure)\b/i.test(sentences[sentences.length - 1] || '');
+            
+            if (hasOpening) flowScore += 4;
+            if (hasClosing) flowScore += 2;
+            flowScore += 4; // Assume reasonable order
+            
+            const flowFeedback = `Structure: ${hasOpening ? 'Good opening' : 'Missing opening'}, ${hasClosing ? 'Proper closing' : 'Missing closing'}`;
+            criteria.push({name: 'Flow & Structure', score: Math.min(flowScore, 10), max: 10, feedback: flowFeedback});
+            totalScore += Math.min(flowScore, 10);
+
+            // 4. Speech Rate (10 points) - Assuming 52 seconds
+            const wpm = (words.length / 52) * 60;
+            let srScore = 0, srFeedback = '';
+            if (wpm >= 111 && wpm <= 140) {
+                srScore = 10;
+                srFeedback = `Speech rate: ${Math.round(wpm)} WPM - Ideal pace`;
+            } else if (wpm >= 141 && wpm <= 160) {
+                srScore = 6;
+                srFeedback = `Speech rate: ${Math.round(wpm)} WPM - Slightly fast`;
+            } else if (wpm >= 81 && wpm <= 110) {
+                srScore = 6;
+                srFeedback = `Speech rate: ${Math.round(wpm)} WPM - Slightly slow`;
+            } else {
+                srScore = 2;
+                srFeedback = `Speech rate: ${Math.round(wpm)} WPM - ${wpm > 160 ? 'Too fast' : 'Too slow'}`;
+            }
+            criteria.push({name: 'Speech Rate', score: srScore, max: 10, feedback: srFeedback});
+            totalScore += srScore;
+
+            // 5. Grammar (15 points) - Simplified check
+            const grammarErrors = (text.match(/\b(there is \d+ people|there are \d+ person|i sees|he go|she don't)\b/gi) || []).length;
+            const errorsPerHundred = (grammarErrors / words.length) * 100;
+            const gramScore = Math.max(0, 15 - Math.floor(errorsPerHundred * 1.5));
+            const gramFeedback = grammarErrors === 0 ? 'Excellent grammar!' : `${grammarErrors} potential errors detected. Grammar is good overall.`;
+            criteria.push({name: 'Language & Grammar', score: Math.round(gramScore), max: 15, feedback: gramFeedback});
+            totalScore += Math.round(gramScore);
+
+            // 6. Vocabulary (10 points) - TTR
+            const uniqueWords = new Set(words.map(w => w.toLowerCase())).size;
+            const ttr = uniqueWords / words.length;
+            let vocabScore = 0, vocabFeedback = '';
+            if (ttr >= 0.9) {
+                vocabScore = 10;
+                vocabFeedback = `TTR: ${ttr.toFixed(2)} - Excellent vocabulary diversity`;
+            } else if (ttr >= 0.7) {
+                vocabScore = 8;
+                vocabFeedback = `TTR: ${ttr.toFixed(2)} - Good vocabulary diversity`;
+            } else if (ttr >= 0.5) {
+                vocabScore = 6;
+                vocabFeedback = `TTR: ${ttr.toFixed(2)} - Average vocabulary diversity`;
+            } else {
+                vocabScore = 4;
+                vocabFeedback = `TTR: ${ttr.toFixed(2)} - Consider using more varied vocabulary`;
+            }
+            criteria.push({name: 'Vocabulary Richness', score: vocabScore, max: 10, feedback: vocabFeedback});
+            totalScore += vocabScore;
+
+            // 7. Clarity (15 points) - Filler words
+            const fillers = ['um', 'uh', 'like', 'you know', 'so', 'actually', 'basically'];
+            let fillerCount = 0;
+            fillers.forEach(filler => {
+                const regex = new RegExp('\\b' + filler + '\\b', 'gi');
+                fillerCount += (textLower.match(regex) || []).length;
+            });
+            const fillerRate = fillerCount / words.length;
+            let clarityScore = 0, clarityFeedback = '';
+            if (fillerRate < 0.03) {
+                clarityScore = 15;
+                clarityFeedback = `Filler word rate: ${(fillerRate * 100).toFixed(1)}% - Excellent clarity`;
+            } else if (fillerRate < 0.05) {
+                clarityScore = 12;
+                clarityFeedback = `Filler word rate: ${(fillerRate * 100).toFixed(1)}% - Good clarity`;
+            } else {
+                clarityScore = 9;
+                clarityFeedback = `Filler word rate: ${(fillerRate * 100).toFixed(1)}% - Some filler words detected`;
+            }
+            criteria.push({name: 'Clarity', score: clarityScore, max: 15, feedback: clarityFeedback});
+            totalScore += clarityScore;
+
+            // 8. Engagement (15 points) - Simple sentiment
+            const positiveWords = ['love', 'enjoy', 'like', 'excited', 'happy', 'great', 'wonderful', 'interesting', 'favorite'];
+            let positiveCount = 0;
+            positiveWords.forEach(word => {
+                if (textLower.includes(word)) positiveCount++;
+            });
+            const positiveScore = Math.min(positiveCount / words.length * 100, 1);
+            let engageScore = 0, engageFeedback = '';
+            if (positiveScore >= 0.7) {
+                engageScore = 15;
+                engageFeedback = 'Sentiment: Very Positive - High engagement detected';
+            } else if (positiveScore >= 0.5) {
+                engageScore = 12;
+                engageFeedback = 'Sentiment: Positive - Good engagement';
+            } else {
+                engageScore = 9;
+                engageFeedback = 'Sentiment: Neutral - Consider adding more enthusiasm';
+            }
+            criteria.push({name: 'Engagement & Positivity', score: engageScore, max: 15, feedback: engageFeedback});
+            totalScore += engageScore;
+
+            return {
+                overall_score: Math.min(totalScore, 100),
+                words: words.length,
+                sentences: sentences.length,
+                criteria: criteria
+            };
+        }
+
+        function displayResults(results) {
+            document.getElementById('overall-score').textContent = results.overall_score;
+            document.getElementById('total-score').textContent = results.overall_score;
+            document.getElementById('progress-bar').style.width = results.overall_score + '%';
+            document.getElementById('word-count').textContent = results.words;
+            document.getElementById('sentence-count').textContent = results.sentences;
+            document.getElementById('avg-words').textContent = (results.words / results.sentences).toFixed(1);
+
+            const criteriaList = document.getElementById('criteria-list');
+            criteriaList.innerHTML = '';
+
+            results.criteria.forEach(criterion => {
+                const percentage = (criterion.score / criterion.max) * 100;
+                const colorClass = percentage >= 80 ? 'text-green-600' : percentage >= 60 ? 'text-yellow-600' : 'text-red-600';
+                const barColor = percentage >= 80 ? 'bg-green-500' : percentage >= 60 ? 'bg-yellow-500' : 'bg-red-500';
+
+                const item = document.createElement('div');
+                item.className = 'bg-gray-50 p-5 rounded-xl border border-gray-200 hover:shadow-md transition';
+                item.innerHTML = `
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="flex-1">
+                            <h4 class="text-lg font-semibold text-gray-800 mb-1">${criterion.name}</h4>
+                        </div>
+                        <div class="text-right ml-4">
+                            <span class="text-2xl font-bold ${colorClass}">${criterion.score}</span>
+                            <span class="text-gray-500">/${criterion.max}</span>
+                        </div>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg mb-2">
+                        <p class="text-sm text-gray-700">${criterion.feedback}</p>
+                    </div>
+                    <div class="bg-gray-200 rounded-full h-2 overflow-hidden">
+                        <div class="${barColor} h-full transition-all duration-500" style="width: ${percentage}%"></div>
+                    </div>
+                `;
+                criteriaList.appendChild(item);
+            });
+        }
+    </script>
+</body>
+</html>
